@@ -35,7 +35,7 @@ forwarding:
   tls_ca_bundle: null
   auth:
     type: "bearer"
-    token: ""
+    token: "${SOAR_API_TOKEN}"
     header_name: "Authorization"
 
 filters:

@@ -10,6 +10,7 @@ User=ndrsensor
 Group=ndrsensor
 WorkingDirectory=/opt/pi4-ndr-sensor
 Environment=PYTHONUNBUFFERED=1
+EnvironmentFile=-/etc/pi4-ndr/forwarder.env
 ExecStart=/opt/pi4-ndr-sensor/venv/bin/python3 /opt/pi4-ndr-sensor/run_forwarder.py run -c /etc/pi4-ndr/forwarder.yaml
 Restart=always
 RestartSec=5
