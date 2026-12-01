@@ -1,8 +1,7 @@
 import os
 import stat
-import json
-import pytest
-from ndr_sensor.tailer import StateTracker, FileTailer
+
+from ndr_sensor.tailer import FileTailer, StateTracker
 
 
 def test_state_tracker(tmp_path):

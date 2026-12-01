@@ -9,13 +9,12 @@ Simulates an attack sequence on the network:
 5. Batched Ingestion & Delivery to SOAR Pipeline
 """
 
+import json
 import os
 import sys
-import time
-import json
 import tempfile
 import threading
-from http.server import HTTPServer, BaseHTTPRequestHandler
+from http.server import BaseHTTPRequestHandler, HTTPServer
 
 # Ensure ndr_sensor is importable
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -24,10 +23,7 @@ if REPO_ROOT not in sys.path:
 
 from ndr_sensor.config import AppConfig
 from ndr_sensor.forwarder import LogForwarder
-from scripts.test_traffic_generator import (
-    generate_synthetic_suricata_alert,
-    generate_synthetic_zeek_logs
-)
+from scripts.test_traffic_generator import generate_synthetic_suricata_alert, generate_synthetic_zeek_logs
 
 received_soar_payloads = []
 
@@ -104,7 +100,7 @@ def run_simulation():
         print(f"    ├── In-memory Queue Depth: {len(forwarder.batch_queue)}")
 
         forwarder.flush()
-        print(f"    └── Successfully flushed batch to SOAR over HTTPS!")
+        print("    └── Successfully flushed batch to SOAR over HTTPS!")
 
         server.shutdown()
 

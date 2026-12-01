@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
+import json
 import os
 import sys
 import time
-import json
 from datetime import datetime, timezone
 
 

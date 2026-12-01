@@ -5,13 +5,12 @@ Connects to the local sensor health endpoint (:9100/health) or queries local sta
 to display a real-time monitor for the Pi4 NDR Sensor daemon.
 """
 
-import os
+import argparse
+import json
 import sys
 import time
-import json
-import urllib.request
 import urllib.error
-import argparse
+import urllib.request
 
 # ANSI color codes
 CLR_RESET = "\033[0m"

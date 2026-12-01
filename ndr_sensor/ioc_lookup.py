@@ -1,6 +1,5 @@
-import os
 import logging
-from typing import Set, Optional
+import os
 
 logger = logging.getLogger("ndr_sensor.ioc_lookup")
 
@@ -12,7 +11,7 @@ class IOCBlocklist:
 
     def __init__(self, path: str = DEFAULT_IOC_PATH):
         self.path = path
-        self._entries: Set[str] = set()
+        self._entries: set[str] = set()
         self._mtime: float = 0.0
         self.reload()
 
@@ -24,7 +23,7 @@ class IOCBlocklist:
             current_mtime = os.path.getmtime(self.path)
             if current_mtime == self._mtime:
                 return
-            with open(self.path, "r", encoding="utf-8") as f:
+            with open(self.path, encoding="utf-8") as f:
                 entries = set()
                 for line in f:
                     line = line.strip()
@@ -36,7 +35,7 @@ class IOCBlocklist:
         except Exception as e:
             logger.warning("Failed to load IOC blocklist: %s", e)
 
-    def check(self, value: Optional[str]) -> bool:
+    def check(self, value: str | None) -> bool:
         """Check if a value (IP or domain) is in the blocklist."""
         if not value:
             return False

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
+import contextlib
 import json
 import sys
-from http.server import HTTPServer, BaseHTTPRequestHandler
+from http.server import BaseHTTPRequestHandler, HTTPServer
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8000
@@ -46,10 +47,8 @@ def run(host=DEFAULT_HOST, port=DEFAULT_PORT):
     server_address = (host, port)
     httpd = HTTPServer(server_address, MockSOARHandler)
     print(f"[+] Listening on http://{host}:{port}")
-    try:
+    with contextlib.suppress(KeyboardInterrupt):
         httpd.serve_forever()
-    except KeyboardInterrupt:
-        pass
 
 
 if __name__ == "__main__":

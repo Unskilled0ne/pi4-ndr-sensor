@@ -1,7 +1,7 @@
-import os
 import json
 import logging
-from typing import Dict, Any, Optional, Generator
+import os
+from collections.abc import Generator
 
 logger = logging.getLogger("ndr_sensor.tailer")
 MAX_READ_LINES_PER_CYCLE = 5000
@@ -10,13 +10,13 @@ MAX_READ_LINES_PER_CYCLE = 5000
 class StateTracker:
     def __init__(self, state_file_path: str):
         self.state_file_path = os.path.abspath(state_file_path)
-        self._state: Dict[str, Dict[str, int]] = {}
+        self._state: dict[str, dict[str, int]] = {}
         self.load()
 
     def load(self) -> None:
         if os.path.isfile(self.state_file_path):
             try:
-                with open(self.state_file_path, "r", encoding="utf-8") as f:
+                with open(self.state_file_path, encoding="utf-8") as f:
                     data = json.load(f)
                     if isinstance(data, dict):
                         self._state = data
@@ -56,10 +56,10 @@ class StateTracker:
 
 
 class FileTailer:
-    def __init__(self, file_path: str, state_tracker: Optional[StateTracker] = None, start_at_end: bool = False):
+    def __init__(self, file_path: str, state_tracker: StateTracker | None = None, start_at_end: bool = False):
         self.file_path = file_path
         self.state_tracker = state_tracker
-        self.current_inode: Optional[int] = None
+        self.current_inode: int | None = None
         self.current_offset: int = 0
         self._init_position(start_at_end)
 
@@ -101,7 +101,7 @@ class FileTailer:
 
         lines_read = 0
         try:
-            with open(self.file_path, "r", encoding="utf-8", errors="replace") as f:
+            with open(self.file_path, encoding="utf-8", errors="replace") as f:
                 f.seek(self.current_offset)
                 while lines_read < MAX_READ_LINES_PER_CYCLE:
                     line = f.readline()

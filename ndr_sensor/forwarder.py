@@ -1,19 +1,18 @@
-import os
-import time
-import json
-import signal
 import logging
-from typing import List, Dict, Any, Optional
+import os
+import signal
+import time
+
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 from ndr_sensor.config import AppConfig
-from ndr_sensor.models import NDREvent
-from ndr_sensor.normalizer import normalize_suricata, normalize_zeek
-from ndr_sensor.tailer import StateTracker, FileTailer
 from ndr_sensor.dedup import AlertDeduplicator
 from ndr_sensor.ioc_lookup import IOCBlocklist
+from ndr_sensor.models import NDREvent
+from ndr_sensor.normalizer import normalize_suricata, normalize_zeek
+from ndr_sensor.tailer import FileTailer, StateTracker
 
 logger = logging.getLogger("ndr_sensor.forwarder")
 
@@ -43,7 +42,7 @@ class TelemetryMetrics:
         self.batches_sent: int = 0
         self.dispatch_errors: int = 0
 
-    def as_dict(self) -> Dict[str, int]:
+    def as_dict(self) -> dict[str, int]:
         return {
             "events_read": self.events_read,
             "events_normalized": self.events_normalized,
@@ -85,12 +84,12 @@ class TelemetryMetrics:
 
 
 class LogForwarder:
-    def __init__(self, config: Optional[AppConfig] = None):
+    def __init__(self, config: AppConfig | None = None):
         self.config = config or AppConfig.load()
         self.metrics = TelemetryMetrics()
         self.state_tracker = StateTracker(self.config.state.offset_file)
-        self.tailers: Dict[str, FileTailer] = {}
-        self.batch_queue: List[NDREvent] = []
+        self.tailers: dict[str, FileTailer] = {}
+        self.batch_queue: list[NDREvent] = []
         self.last_flush_time: float = time.time()
         self.is_running: bool = False
         self._start_time: float = time.time()

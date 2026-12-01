@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-import os
-import sys
 import argparse
-import urllib.request
-import tarfile
-import re
 import hashlib
-from typing import Set, Dict, List, Any
+import os
+import re
+import sys
+import tarfile
+import urllib.request
+from typing import Any
 
 DEFAULT_ENABLED_CATEGORIES = {
     "emerging-exploit",
@@ -26,24 +26,22 @@ ET_OPEN_URL = "https://rules.emergingthreats.net/open/suricata-6.0/emerging.rule
 
 def is_safe_tar_member(member: tarfile.TarInfo) -> bool:
     name = member.name
-    if os.path.isabs(name) or ".." in name.split(os.path.sep):
-        return False
-    return True
+    return not (os.path.isabs(name) or ".." in name.split(os.path.sep))
 
 
 def prune_rules(
     input_dir_or_tar: str,
     output_file: str,
-    enabled_categories: Set[str] = DEFAULT_ENABLED_CATEGORIES,
+    enabled_categories: set[str] = DEFAULT_ENABLED_CATEGORIES,
     max_rules: int = 4000
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     stats = {
         "total_rules_read": 0,
         "enabled_rules_selected": 0,
         "categories": {}
     }
 
-    selected_rules: List[str] = []
+    selected_rules: list[str] = []
     rule_regex = re.compile(r"^\s*alert\s+", re.IGNORECASE)
     known_vars = {
         "HOME_NET", "EXTERNAL_NET", "HTTP_SERVERS", "SMTP_SERVERS", "SQL_SERVERS",
@@ -85,7 +83,7 @@ def prune_rules(
             for file in sorted(files):
                 if file.endswith(".rules"):
                     full_path = os.path.join(root, file)
-                    with open(full_path, "r", encoding="utf-8", errors="replace") as f:
+                    with open(full_path, encoding="utf-8", errors="replace") as f:
                         process_rule_file(file, f.read())
     else:
         baseline = [
@@ -131,7 +129,7 @@ def main():
                 sha_url = ET_OPEN_URL + ".sha256"
                 sha_dest = "/tmp/emerging.rules.tar.gz.sha256"
                 urllib.request.urlretrieve(sha_url, sha_dest)
-                with open(sha_dest, "r") as f:
+                with open(sha_dest) as f:
                     expected_hash = f.read().strip().split()[0].lower()
                 sha256 = hashlib.sha256()
                 with open(tar_dest, "rb") as f:

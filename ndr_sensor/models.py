@@ -1,7 +1,8 @@
 import re
 import uuid
 from datetime import datetime, timezone
-from typing import Dict, Any, Optional, Literal, List
+from typing import Any, Literal
+
 from pydantic import BaseModel, Field
 
 SAFE_HOST_PATTERN = re.compile(r"^[a-zA-Z0-9.\-]+(:[0-9]{1,5})?$")
@@ -13,16 +14,16 @@ class NDREvent(BaseModel):
     source: Literal["suricata", "zeek"]
     event_type: Literal["alert", "conn", "dns", "http", "ssl", "notice", "flow", "tls"]
     timestamp: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
-    src_ip: Optional[str] = None
-    dest_ip: Optional[str] = None
-    src_port: Optional[int] = None
-    dest_port: Optional[int] = None
-    proto: Optional[str] = "tcp"
+    src_ip: str | None = None
+    dest_ip: str | None = None
+    src_port: int | None = None
+    dest_port: int | None = None
+    proto: str | None = "tcp"
     severity: Literal["low", "medium", "high", "critical"] = "low"
-    signature: Optional[str] = None
-    raw: Dict[str, Any] = Field(default_factory=dict)
+    signature: str | None = None
+    raw: dict[str, Any] = Field(default_factory=dict)
 
-    def to_aegis_alert(self) -> Dict[str, Any]:
+    def to_aegis_alert(self) -> dict[str, Any]:
         alert_id = f"NDR-{uuid.uuid4().hex[:8].upper()}"
         soar_severity = self.severity.upper()
 

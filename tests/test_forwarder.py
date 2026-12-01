@@ -1,8 +1,6 @@
-import os
-import json
-import pytest
 from unittest.mock import MagicMock, patch
-from ndr_sensor.config import AppConfig, ForwardingConfig, AuthConfig
+
+from ndr_sensor.config import AppConfig, AuthConfig, ForwardingConfig
 from ndr_sensor.forwarder import LogForwarder
 from ndr_sensor.models import NDREvent
 
@@ -200,7 +198,6 @@ def test_endpoint_url_env_override(monkeypatch):
 
 
 def test_endpoint_url_template_resolution(monkeypatch):
-    from ndr_sensor.config import ForwardingConfig
     monkeypatch.setenv("CUSTOM_SOAR", "http://192.168.1.50:9000/alerts")
     cfg = ForwardingConfig(endpoint_url="${CUSTOM_SOAR}")
     assert cfg.endpoint_url == "http://192.168.1.50:9000/alerts"

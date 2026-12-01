@@ -1,12 +1,7 @@
 import json
-import pytest
-from ndr_sensor.normalizer import (
-    normalize_suricata,
-    normalize_zeek,
-    map_suricata_severity,
-    parse_iso_or_epoch
-)
+
 from ndr_sensor.models import NDREvent
+from ndr_sensor.normalizer import map_suricata_severity, normalize_suricata, normalize_zeek, parse_iso_or_epoch
 
 
 def test_map_suricata_severity():

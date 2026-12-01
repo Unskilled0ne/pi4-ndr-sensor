@@ -1,8 +1,10 @@
 import json
-import pytest
 from pathlib import Path
-from ndr_sensor.hunter import LogHunter, HuntMatch, HuntReport
+
+import pytest
+
 from ndr_sensor.cli import main
+from ndr_sensor.hunter import HuntMatch, HuntReport, LogHunter
 
 
 @pytest.fixture

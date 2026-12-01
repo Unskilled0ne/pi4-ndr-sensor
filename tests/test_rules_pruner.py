@@ -1,7 +1,6 @@
-import os
 import tarfile
-import pytest
-from deploy.rules_pruner import prune_rules, is_safe_tar_member
+
+from deploy.rules_pruner import is_safe_tar_member, prune_rules
 
 
 def test_is_safe_tar_member():

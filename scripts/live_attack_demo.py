@@ -6,15 +6,15 @@ delivers batches to the Aegis-SOAR endpoint, and displays
 the real-time telemetry dashboard with populated metrics (no zeros).
 """
 
+import argparse
+import json
 import os
 import sys
-import time
-import json
 import tempfile
 import threading
-import argparse
+import time
 from datetime import datetime, timezone
-from http.server import HTTPServer, BaseHTTPRequestHandler
+from http.server import BaseHTTPRequestHandler, HTTPServer
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if REPO_ROOT not in sys.path:
@@ -43,7 +43,7 @@ def ensure_soar_endpoint(target_url: str):
     try:
         import urllib.request
         req = urllib.request.Request(target_url, headers={"User-Agent": "test"})
-        with urllib.request.urlopen(req, timeout=1.0) as resp:
+        with urllib.request.urlopen(req, timeout=1.0):
             return target_url, None
     except Exception:
         pass
@@ -143,7 +143,7 @@ def main():
 
     active_url, mock_server = ensure_soar_endpoint(args.soar_url)
     print(f"[*] Target SOAR Endpoint : {active_url}")
-    print(f"[*] Attack Vectors       : Port Scans, C2 DNS Beacons, SQL Injection Probes")
+    print("[*] Attack Vectors       : Port Scans, C2 DNS Beacons, SQL Injection Probes")
     print(f"[*] Total Events to Seed : {args.count * 3} ({args.count} per vector)\n")
 
     with tempfile.TemporaryDirectory() as tmp_dir:

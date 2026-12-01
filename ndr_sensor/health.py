@@ -1,9 +1,9 @@
-import os
 import json
-import time
-import threading
 import logging
-from http.server import HTTPServer, BaseHTTPRequestHandler
+import os
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -21,7 +21,7 @@ def _get_nic_stats(interface: str = "eth0") -> dict:
     for counter in ["rx_bytes", "rx_packets", "rx_dropped", "rx_errors", "tx_bytes", "tx_packets"]:
         path = os.path.join(stats_dir, counter)
         try:
-            with open(path, "r") as f:
+            with open(path) as f:
                 stats[counter] = int(f.read().strip())
         except (OSError, ValueError):
             stats[counter] = -1

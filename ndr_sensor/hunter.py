@@ -1,11 +1,11 @@
-import os
-import re
-import json
 import csv
+import json
+import re
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
-from collections import Counter
-from typing import Dict, Any, List, Optional, Set
+from typing import Any
+
 from pydantic import BaseModel, Field
 
 
@@ -13,28 +13,28 @@ class HuntMatch(BaseModel):
     timestamp: str
     source: str
     event_type: str
-    src_ip: Optional[str] = None
-    src_port: Optional[int] = None
-    dest_ip: Optional[str] = None
-    dest_port: Optional[int] = None
-    proto: Optional[str] = None
+    src_ip: str | None = None
+    src_port: int | None = None
+    dest_ip: str | None = None
+    dest_port: int | None = None
+    proto: str | None = None
     target_or_query: str
-    category: Optional[str] = None
+    category: str | None = None
     severity: str = "low"
-    details: Dict[str, Any] = Field(default_factory=dict)
+    details: dict[str, Any] = Field(default_factory=dict)
 
 
 class HuntReport(BaseModel):
     generated_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
-    query_filter: Optional[str] = None
-    ip_filter: Optional[str] = None
-    sources_searched: List[str] = Field(default_factory=list)
+    query_filter: str | None = None
+    ip_filter: str | None = None
+    sources_searched: list[str] = Field(default_factory=list)
     total_scanned_lines: int = 0
     total_matches: int = 0
-    top_queries: Dict[str, int] = Field(default_factory=dict)
-    top_sources: Dict[str, int] = Field(default_factory=dict)
-    top_devices: Dict[str, int] = Field(default_factory=dict)
-    matches: List[HuntMatch] = Field(default_factory=list)
+    top_queries: dict[str, int] = Field(default_factory=dict)
+    top_sources: dict[str, int] = Field(default_factory=dict)
+    top_devices: dict[str, int] = Field(default_factory=dict)
+    matches: list[HuntMatch] = Field(default_factory=list)
 
     def save_json(self, target_path: str) -> None:
         path = Path(target_path)
@@ -157,8 +157,8 @@ class LogHunter:
 
     def __init__(
         self,
-        suricata_path: Optional[str] = None,
-        zeek_dir: Optional[str] = None
+        suricata_path: str | None = None,
+        zeek_dir: str | None = None
     ):
         self.suricata_path = Path(suricata_path) if suricata_path else Path("/var/log/suricata/eve.json")
         self.zeek_dir = Path(zeek_dir) if zeek_dir else Path("/var/log/zeek/current")
@@ -179,20 +179,16 @@ class LogHunter:
                 pass
         return datetime.now(timezone.utc).isoformat()
 
-    def _matches_ip(self, target_ip: Optional[str], src: Optional[str], dest: Optional[str]) -> bool:
+    def _matches_ip(self, target_ip: str | None, src: str | None, dest: str | None) -> bool:
         if not target_ip:
             return True
         target = target_ip.strip().lower()
-        if src and target == src.strip().lower():
-            return True
-        if dest and target == dest.strip().lower():
-            return True
-        return False
+        return any(addr and target == addr.strip().lower() for addr in (src, dest))
 
     def _matches_query(
         self,
-        query: Optional[str],
-        candidate_strings: List[Optional[str]],
+        query: str | None,
+        candidate_strings: list[str | None],
         case_sensitive: bool = False,
         use_regex: bool = False
     ) -> bool:
@@ -216,7 +212,7 @@ class LogHunter:
             return any(needle in str(c).lower() for c in valid_candidates)
         return any(query in str(c) for c in valid_candidates)
 
-    def _parse_zeek_line(self, line: str) -> Optional[Dict[str, Any]]:
+    def _parse_zeek_line(self, line: str) -> dict[str, Any] | None:
         line = line.strip()
         if not line or line.startswith("#"):
             return None
@@ -227,7 +223,7 @@ class LogHunter:
                 return None
         return None
 
-    def _parse_suricata_line(self, line: str) -> Optional[Dict[str, Any]]:
+    def _parse_suricata_line(self, line: str) -> dict[str, Any] | None:
         line = line.strip()
         if not line or not (line.startswith("{") and line.endswith("}")):
             return None
@@ -238,9 +234,9 @@ class LogHunter:
 
     def hunt(
         self,
-        query: Optional[str] = None,
-        ip: Optional[str] = None,
-        sources: Optional[List[str]] = None,
+        query: str | None = None,
+        ip: str | None = None,
+        sources: list[str] | None = None,
         limit: int = 500,
         case_sensitive: bool = False,
         use_regex: bool = False
@@ -255,9 +251,9 @@ class LogHunter:
             ip_filter=ip,
         )
 
-        all_matches: List[HuntMatch] = []
+        all_matches: list[HuntMatch] = []
         total_scanned = 0
-        sources_searched: Set[str] = set()
+        sources_searched: set[str] = set()
 
         query_counter: Counter = Counter()
         source_counter: Counter = Counter()
@@ -283,7 +279,7 @@ class LogHunter:
 
                 sources_searched.add(f"zeek:{fname}")
                 try:
-                    with open(log_path, "r", encoding="utf-8", errors="replace") as f:
+                    with open(log_path, encoding="utf-8", errors="replace") as f:
                         for line in f:
                             total_scanned += 1
                             record = self._parse_zeek_line(line)
@@ -317,7 +313,7 @@ class LogHunter:
         if (limit <= 0 or len(all_matches) < limit) and self.suricata_path.exists():
             sources_searched.add(f"suricata:{self.suricata_path.name}")
             try:
-                with open(self.suricata_path, "r", encoding="utf-8", errors="replace") as f:
+                with open(self.suricata_path, encoding="utf-8", errors="replace") as f:
                     for line in f:
                         total_scanned += 1
                         record = self._parse_suricata_line(line)
@@ -359,11 +355,11 @@ class LogHunter:
     def _evaluate_zeek_record(
         self,
         stype: str,
-        rec: Dict[str, Any],
-        query: Optional[str],
+        rec: dict[str, Any],
+        query: str | None,
         case_sensitive: bool,
         use_regex: bool
-    ) -> Optional[HuntMatch]:
+    ) -> HuntMatch | None:
         ts = self._normalize_timestamp(rec.get("ts"))
         src_ip = rec.get("id.orig_h") or rec.get("orig_h")
         dest_ip = rec.get("id.resp_h") or rec.get("resp_h")
@@ -431,12 +427,12 @@ class LogHunter:
 
     def _evaluate_suricata_record(
         self,
-        rec: Dict[str, Any],
-        active_sources: Set[str],
-        query: Optional[str],
+        rec: dict[str, Any],
+        active_sources: set[str],
+        query: str | None,
         case_sensitive: bool,
         use_regex: bool
-    ) -> Optional[HuntMatch]:
+    ) -> HuntMatch | None:
         raw_type = str(rec.get("event_type", "")).lower()
         if not raw_type:
             return None

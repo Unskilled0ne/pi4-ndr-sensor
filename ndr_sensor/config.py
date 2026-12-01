@@ -1,7 +1,7 @@
-import os
 import logging
+import os
+
 import yaml
-from typing import Dict, Any, List, Optional
 from pydantic import BaseModel, Field, field_validator
 
 
@@ -15,13 +15,13 @@ class SensorInfo(BaseModel):
 class SuricataLogConfig(BaseModel):
     enabled: bool = True
     path: str = "/var/log/suricata/eve.json"
-    types: List[str] = ["alert", "flow", "dns", "http", "tls", "stats"]
+    types: list[str] = ["alert", "flow", "dns", "http", "tls", "stats"]
 
 
 class ZeekLogConfig(BaseModel):
     enabled: bool = True
     dir: str = "/var/log/zeek/current"
-    files: List[str] = ["conn.log", "dns.log", "http.log", "ssl.log", "notice.log"]
+    files: list[str] = ["conn.log", "dns.log", "http.log", "ssl.log", "notice.log"]
 
 
 class LogsConfig(BaseModel):
@@ -64,7 +64,7 @@ class ForwardingConfig(BaseModel):
     max_retries: int = 3
     backoff_factor: float = 1.5
     tls_verify: bool = True
-    tls_ca_bundle: Optional[str] = None
+    tls_ca_bundle: str | None = None
     auth: AuthConfig = Field(default_factory=AuthConfig)
 
     @field_validator("endpoint_url")
@@ -105,7 +105,7 @@ class AppConfig(BaseModel):
     filters: FiltersConfig = Field(default_factory=FiltersConfig)
 
     @classmethod
-    def load(cls, path: Optional[str] = None) -> "AppConfig":
+    def load(cls, path: str | None = None) -> "AppConfig":
         if not path:
             search_paths = [
                 os.getenv("NDR_CONFIG_PATH"),
@@ -120,7 +120,7 @@ class AppConfig(BaseModel):
 
         data = {}
         if path and os.path.exists(path):
-            with open(path, "r", encoding="utf-8") as f:
+            with open(path, encoding="utf-8") as f:
                 data = yaml.safe_load(f) or {}
         cfg = cls(**data)
         env_url = os.getenv("NDR_ENDPOINT_URL") or os.getenv("SOAR_ENDPOINT_URL")

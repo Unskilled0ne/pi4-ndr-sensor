@@ -1,11 +1,10 @@
 import json
 import urllib.request
-import pytest
-from unittest.mock import MagicMock
+
 from ndr_sensor.config import AppConfig
 from ndr_sensor.forwarder import LogForwarder
 from ndr_sensor.health import start_health_server
-from ndr_sensor.top import format_bytes, format_uptime, draw_bar, fetch_health_data, render_dashboard
+from ndr_sensor.top import draw_bar, fetch_health_data, format_bytes, format_uptime, render_dashboard
 
 
 def test_health_endpoint(tmp_path):

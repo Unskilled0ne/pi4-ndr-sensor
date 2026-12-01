@@ -1,8 +1,9 @@
-import re
 import json
 import logging
+import re
 from datetime import datetime, timezone
-from typing import Dict, Any, Optional, List
+from typing import Any
+
 from ndr_sensor.models import NDREvent
 
 logger = logging.getLogger("ndr_sensor.normalizer")
@@ -10,7 +11,7 @@ MAX_LINE_BYTES = 524288
 IP_CLEAN_REGEX = re.compile(r"[^0-9a-fA-F:.]")
 
 
-def sanitize_str(val: Any, max_len: int = 256) -> Optional[str]:
+def sanitize_str(val: Any, max_len: int = 256) -> str | None:
     if val is None:
         return None
     s = str(val).strip()
@@ -18,7 +19,7 @@ def sanitize_str(val: Any, max_len: int = 256) -> Optional[str]:
     return s[:max_len] if s else None
 
 
-def sanitize_ip(val: Any) -> Optional[str]:
+def sanitize_ip(val: Any) -> str | None:
     if not val or not isinstance(val, str):
         return None
     cleaned = IP_CLEAN_REGEX.sub("", val).strip()
@@ -46,14 +47,7 @@ def parse_iso_or_epoch(val: Any) -> str:
 
 def map_suricata_severity(raw_sev: Any) -> str:
     try:
-        s = int(raw_sev)
-        if s == 1:
-            return "critical"
-        elif s == 2:
-            return "high"
-        elif s == 3:
-            return "medium"
-        return "low"
+        return {1: "critical", 2: "high", 3: "medium"}.get(int(raw_sev), "low")
     except (ValueError, TypeError):
         return "low"
 
@@ -61,8 +55,8 @@ def map_suricata_severity(raw_sev: Any) -> str:
 def normalize_suricata(
     line: str,
     sensor_id: str = "pi4-ndr-01",
-    allowed_types: Optional[List[str]] = None
-) -> Optional[NDREvent]:
+    allowed_types: list[str] | None = None
+) -> NDREvent | None:
     if not line or len(line) > MAX_LINE_BYTES:
         return None
 
@@ -71,7 +65,7 @@ def normalize_suricata(
         return None
 
     try:
-        record: Dict[str, Any] = json.loads(line)
+        record: dict[str, Any] = json.loads(line)
     except json.JSONDecodeError:
         return None
 
@@ -130,7 +124,7 @@ def normalize_zeek(
     log_name: str,
     line: str,
     sensor_id: str = "pi4-ndr-01"
-) -> Optional[NDREvent]:
+) -> NDREvent | None:
     if not line or len(line) > MAX_LINE_BYTES:
         return None
 
@@ -138,7 +132,7 @@ def normalize_zeek(
     if not line or line.startswith("#"):
         return None
 
-    record: Dict[str, Any] = {}
+    record: dict[str, Any] = {}
     if line.startswith("{") and line.endswith("}"):
         try:
             record = json.loads(line)

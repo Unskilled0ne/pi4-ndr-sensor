@@ -1,16 +1,13 @@
-import os
 import json
-import time
+import os
 import threading
-from http.server import HTTPServer, BaseHTTPRequestHandler
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
 import pytest
 
 from ndr_sensor.config import AppConfig
 from ndr_sensor.forwarder import LogForwarder
-from scripts.test_traffic_generator import (
-    generate_synthetic_suricata_alert,
-    generate_synthetic_zeek_logs
-)
+from scripts.test_traffic_generator import generate_synthetic_suricata_alert, generate_synthetic_zeek_logs
 
 
 class MockServerHandler(BaseHTTPRequestHandler):

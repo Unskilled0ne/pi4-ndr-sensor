@@ -1,6 +1,7 @@
-import sys
 import argparse
 import logging
+import sys
+
 from ndr_sensor.config import AppConfig
 from ndr_sensor.forwarder import LogForwarder
 from ndr_sensor.models import NDREvent

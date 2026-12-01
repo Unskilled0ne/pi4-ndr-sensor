@@ -1,6 +1,5 @@
 import time
 from collections import OrderedDict
-from typing import Optional
 
 
 class AlertDeduplicator:
@@ -12,10 +11,10 @@ class AlertDeduplicator:
         self._seen: OrderedDict[str, float] = OrderedDict()
         self._suppressed_counts: dict[str, int] = {}
 
-    def _make_key(self, signature: Optional[str], src_ip: Optional[str], dest_ip: Optional[str]) -> str:
+    def _make_key(self, signature: str | None, src_ip: str | None, dest_ip: str | None) -> str:
         return f"{signature or ''}|{src_ip or ''}|{dest_ip or ''}"
 
-    def is_duplicate(self, signature: Optional[str], src_ip: Optional[str], dest_ip: Optional[str]) -> bool:
+    def is_duplicate(self, signature: str | None, src_ip: str | None, dest_ip: str | None) -> bool:
         now = time.time()
         key = self._make_key(signature, src_ip, dest_ip)
 
@@ -41,6 +40,6 @@ class AlertDeduplicator:
         self._seen[key] = now
         return False
 
-    def get_suppressed_count(self, signature: Optional[str], src_ip: Optional[str], dest_ip: Optional[str]) -> int:
+    def get_suppressed_count(self, signature: str | None, src_ip: str | None, dest_ip: str | None) -> int:
         key = self._make_key(signature, src_ip, dest_ip)
         return self._suppressed_counts.get(key, 0)
