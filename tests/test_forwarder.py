@@ -160,12 +160,11 @@ def test_dead_letter_dropping_on_max_retries(tmp_path):
         mock_resp.status_code = 500
         mock_post.return_value = mock_resp
 
-        # First failure
         assert forwarder.flush() is False
         assert len(forwarder.batch_queue) == 1
         assert forwarder.metrics.events_dropped == 0
 
-        # Second failure (reaches max_retries = 2) -> dropped from queue
+        # max_retries is 2, so the second failure drops the event
         assert forwarder.flush() is False
         assert len(forwarder.batch_queue) == 0
         assert forwarder.metrics.events_dropped == 1

@@ -16,7 +16,6 @@ import tempfile
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
-# Ensure ndr_sensor is importable
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if REPO_ROOT not in sys.path:
     sys.path.insert(0, REPO_ROOT)
@@ -55,12 +54,10 @@ def run_simulation():
         offset_file = os.path.join(tmp_dir, "offset_state.json")
         ioc_file = os.path.join(tmp_dir, "ioc_blocklist.txt")
 
-        # 1. Create mock IOC threat intelligence feed
         with open(ioc_file, "w", encoding="utf-8") as f:
             f.write("# Known C2 Infrastructure\n198.51.100.44\nmalicious-c2-beacon.xyz\n")
         print("[1] Seeded Local Threat Intelligence Blocklist (IOCs)")
 
-        # 2. Spin up local mock SOAR server
         server = HTTPServer(("127.0.0.1", 0), IngestionServerHandler)
         port = server.server_port
         thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -68,7 +65,6 @@ def run_simulation():
         soar_url = f"http://127.0.0.1:{port}/api/v1/alerts/investigate"
         print(f"[2] Mock SOAR Ingestion Endpoint active on port {port}")
 
-        # 3. Simulate Network Traffic & Attacks
         print("[3] Simulating Perimeter Traffic:")
         print("    ├── Attacker IP: 198.51.100.44 -> Target IP: 192.168.1.100")
         print("    ├── Stage 1: Fast TCP Port Scan (25 ports in 3s) -> Zeek notice.log")
@@ -78,7 +74,6 @@ def run_simulation():
         generate_synthetic_suricata_alert(eve_path)
         generate_synthetic_zeek_logs(zeek_dir)
 
-        # 4. Configure Log Forwarder Daemon
         config = AppConfig()
         config.sensor.id = "pi4-sensor-field-01"
         config.sensor.interface = "eth0"
@@ -93,7 +88,6 @@ def run_simulation():
         forwarder.ioc_blocklist.path = ioc_file
         forwarder.ioc_blocklist.reload()
 
-        # 5. Process and Ingest Logs
         print("\n[4] Running Forwarder Ingestion Engine:")
         events_polled = forwarder.poll_once()
         print(f"    ├── Polled and normalized events: {events_polled}")
@@ -104,7 +98,6 @@ def run_simulation():
 
         server.shutdown()
 
-        # 6. Verify Delivered Telemetry
         print("\n[5] SOAR Ingestion Verification:")
         if received_soar_payloads:
             batch = received_soar_payloads[0]
