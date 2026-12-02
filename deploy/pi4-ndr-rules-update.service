@@ -10,3 +10,5 @@ User=root
 Nice=10
 PrivateTmp=true
 ProtectSystem=full
+# ProtectSystem makes /etc read-only; the updater only needs its rules directory.
+ReadWritePaths=/etc/suricata/rules

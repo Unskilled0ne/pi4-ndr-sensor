@@ -5,6 +5,7 @@ import os
 import re
 import sys
 import tarfile
+import tempfile
 import urllib.request
 from typing import Any
 
@@ -21,7 +22,51 @@ DEFAULT_ENABLED_CATEGORIES = {
     "emerging-worm"
 }
 
-ET_OPEN_URL = "https://rules.emergingthreats.net/open/suricata-6.0/emerging.rules.tar.gz"
+# Must match the installed Suricata major version (7.x here); 6.0 rules miss 7.x keywords.
+ET_OPEN_URL = "https://rules.emergingthreats.net/open/suricata-7.0.3/emerging.rules.tar.gz"
+
+
+class VerificationError(Exception):
+    """The downloaded ruleset could not be verified against its published checksum."""
+
+
+def _digest(path: str, algorithm: str) -> str:
+    h = hashlib.new(algorithm)
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest().lower()
+
+
+def download_ruleset(url: str, workdir: str, allow_unverified: bool = False) -> str:
+    """Download the archive and verify it against the checksum published next to it.
+
+    Emerging Threats publishes only an .md5 next to each archive. Over HTTPS that still
+    catches truncated or corrupted downloads and mirror mix-ups; authenticity rests on
+    TLS. Verification fails closed: no checksum, no deployment, unless explicitly allowed.
+    """
+    archive = os.path.join(workdir, "emerging.rules.tar.gz")
+    urllib.request.urlretrieve(url, archive)
+    for suffix, algorithm in ((".sha256", "sha256"), (".md5", "md5")):
+        checksum_file = os.path.join(workdir, "checksum" + suffix)
+        try:
+            urllib.request.urlretrieve(url + suffix, checksum_file)
+        except (OSError, ValueError):
+            continue
+        with open(checksum_file) as f:
+            fields = f.read().split()
+        if not fields:
+            raise VerificationError(f"empty checksum file at {url + suffix}")
+        expected = fields[0].lower()
+        actual = _digest(archive, algorithm)
+        if actual != expected:
+            raise VerificationError(f"{algorithm} mismatch: expected {expected}, got {actual}")
+        print(f"[+] {algorithm} verified: {actual}")
+        return archive
+    if allow_unverified:
+        print("[!] No published checksum found; continuing because --allow-unverified was given", file=sys.stderr)
+        return archive
+    raise VerificationError(f"no .sha256 or .md5 published for {url}")
 
 
 def is_safe_tar_member(member: tarfile.TarInfo) -> bool:
@@ -116,36 +161,25 @@ def main():
     parser.add_argument("-o", "--output", default="pi4-trimmed.rules", help="Output pruned rule file")
     parser.add_argument("-m", "--max-rules", type=int, default=3500, help="Maximum allowed active rules")
     parser.add_argument("--download", action="store_true", help="Download latest ET Open archive")
+    parser.add_argument("--url", default=ET_OPEN_URL, help="ET Open archive URL")
+    parser.add_argument(
+        "--allow-unverified", action="store_true", help="deploy even when no checksum is published (not recommended)"
+    )
 
     args = parser.parse_args()
     input_path = args.input
 
     if args.download:
-        tar_dest = "/tmp/emerging.rules.tar.gz"
+        # A private directory, not fixed /tmp names: this runs as root.
+        workdir = tempfile.mkdtemp(prefix="pi4-rules-")
         try:
-            urllib.request.urlretrieve(ET_OPEN_URL, tar_dest)
-            # Attempt hash verification
-            try:
-                sha_url = ET_OPEN_URL + ".sha256"
-                sha_dest = "/tmp/emerging.rules.tar.gz.sha256"
-                urllib.request.urlretrieve(sha_url, sha_dest)
-                with open(sha_dest) as f:
-                    expected_hash = f.read().strip().split()[0].lower()
-                sha256 = hashlib.sha256()
-                with open(tar_dest, "rb") as f:
-                    for chunk in iter(lambda: f.read(65536), b""):
-                        sha256.update(chunk)
-                actual_hash = sha256.hexdigest().lower()
-                if actual_hash != expected_hash:
-                    print(f"[-] SHA256 mismatch! Expected {expected_hash}, got {actual_hash}", file=sys.stderr)
-                    print("[-] Refusing to use potentially tampered ruleset", file=sys.stderr)
-                    sys.exit(1)
-                print(f"[+] SHA256 verified: {actual_hash}")
-            except Exception as e:
-                print(f"[!] Could not verify hash (continuing anyway): {e}", file=sys.stderr)
-            input_path = tar_dest
-        except Exception as e:
+            input_path = download_ruleset(args.url, workdir, args.allow_unverified)
+        except VerificationError as e:
+            print(f"[-] Refusing to use the ruleset: {e}", file=sys.stderr)
+            sys.exit(1)
+        except (OSError, ValueError) as e:
             print(f"[-] Download failed: {e}", file=sys.stderr)
+            sys.exit(1)
 
     prune_rules(input_path, args.output, max_rules=args.max_rules)
 
