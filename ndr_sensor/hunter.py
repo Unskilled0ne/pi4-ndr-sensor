@@ -259,7 +259,6 @@ class LogHunter:
         source_counter: Counter = Counter()
         device_counter: Counter = Counter()
 
-        # 1. Search Zeek Logs
         if self.zeek_dir.exists() and self.zeek_dir.is_dir():
             zeek_files_map = {
                 "dns": "dns.log",
@@ -309,7 +308,6 @@ class LogHunter:
                 if limit > 0 and len(all_matches) >= limit:
                     break
 
-        # 2. Search Suricata Logs
         if (limit <= 0 or len(all_matches) < limit) and self.suricata_path.exists():
             sources_searched.add(f"suricata:{self.suricata_path.name}")
             try:

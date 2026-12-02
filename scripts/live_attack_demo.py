@@ -159,7 +159,6 @@ def main():
         generate_alerts(eve_path, zeek_dir, count=args.count)
         print(f"    └── Generated {args.count * 3} events across Suricata and Zeek.")
 
-        # Setup Forwarder
         config = AppConfig()
         config.sensor.id = "pi4-sensor-field-01"
         config.sensor.interface = "eth0"
@@ -186,7 +185,6 @@ def main():
         else:
             print("    └── Batch delivery: FAILED")
 
-        # Prepare Telemetry display
         telemetry_data = {
             "status": "ok",
             "sensor_id": config.sensor.id,

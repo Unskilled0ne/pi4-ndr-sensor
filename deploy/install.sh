@@ -19,7 +19,6 @@ if ! id -u "${SERVICE_USER}" >/dev/null 2>&1; then
     useradd -r -g "${SERVICE_GROUP}" -d "${INSTALL_PREFIX}" -s /usr/sbin/nologin -c "NDR Sensor Daemon" "${SERVICE_USER}"
 fi
 
-# Ensure service user can read logs (add to adm group)
 if getent group adm >/dev/null 2>&1; then
     usermod -aG adm "${SERVICE_USER}"
 fi
@@ -35,7 +34,6 @@ apt-get install -y --no-install-recommends \
     ethtool \
     logrotate
 
-# Install Zeek from official repository
 if ! command -v zeek &>/dev/null; then
     echo "[*] Installing Zeek..."
     DEBIAN_VER="12"
@@ -84,7 +82,6 @@ fi
 cp "${INSTALL_PREFIX}/config/suricata.yaml" /etc/suricata/suricata.yaml
 chmod 644 /etc/suricata/suricata.yaml
 
-# Deploy Zeek site-local policy
 ZEEK_SITE_DIR=""
 for candidate in /opt/zeek/share/zeek/site /usr/share/zeek/site /usr/local/zeek/share/zeek/site; do
     if [ -d "${candidate}" ]; then
@@ -110,7 +107,6 @@ mkdir -p /etc/suricata/rules
     -o /etc/suricata/rules/pi4-trimmed.rules \
     --download || true
 
-# Apply kernel and socket buffer tuning
 if [ -f "${INSTALL_PREFIX}/deploy/99-ndr-sensor.conf" ]; then
     cp "${INSTALL_PREFIX}/deploy/99-ndr-sensor.conf" /etc/sysctl.d/99-ndr-sensor.conf
     sysctl --system >/dev/null 2>&1 || true
@@ -125,7 +121,6 @@ if [ -f "${INSTALL_PREFIX}/deploy/zeek.service" ]; then
     cp "${INSTALL_PREFIX}/deploy/zeek.service" /etc/systemd/system/
 fi
 
-# Template interface name from config
 IFACE=$(grep -oP '(?<=interface: ).*' "${CONFIG_DIR}/forwarder.yaml" 2>/dev/null | tr -d '"' | head -1)
 IFACE="${IFACE:-eth0}"
 sed -i "s/eth0/${IFACE}/g" /etc/systemd/system/promiscuous-tap.service

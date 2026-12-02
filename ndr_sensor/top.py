@@ -12,7 +12,6 @@ import time
 import urllib.error
 import urllib.request
 
-# ANSI color codes
 CLR_RESET = "\033[0m"
 CLR_BOLD = "\033[1m"
 CLR_RED = "\033[31m"
@@ -53,7 +52,6 @@ def format_uptime(seconds: float) -> str:
 
 
 def draw_bar(value: int, max_val: int = 5000, length: int = 24) -> str:
-    """Render a visual ASCII bar."""
     if max_val <= 0:
         max_val = 1
     fraction = min(1.0, max(0.0, value / max_val))
@@ -76,7 +74,6 @@ def fetch_health_data(url: str = "http://127.0.0.1:9100/health") -> dict:
 
 
 def render_dashboard(data: dict, health_url: str) -> None:
-    """Render the dashboard UI to standard output."""
     sys.stdout.write(CLR_CLEAR)
 
     print(f"{CLR_BOLD}{CLR_CYAN}══════════════════════════════════════════════════════════════════════════════{CLR_RESET}")
@@ -137,7 +134,6 @@ def render_dashboard(data: dict, health_url: str) -> None:
 
 
 def run_top(health_url: str = "http://127.0.0.1:9100/health", interval: float = 1.0, once: bool = False):
-    """Main loop for top monitor."""
     try:
         while True:
             data = fetch_health_data(health_url)

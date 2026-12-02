@@ -32,7 +32,6 @@ def test_health_endpoint(tmp_path):
             assert "uptime_seconds" in data
             assert "queue_depth" in data
 
-        # Test /metrics Prometheus exposition format
         metrics_url = f"http://127.0.0.1:{port}/metrics"
         with urllib.request.urlopen(metrics_url) as resp:
             assert resp.status == 200
@@ -41,14 +40,12 @@ def test_health_endpoint(tmp_path):
             assert 'sensor_id="health-test-sensor"' in content
             assert "ndr_queue_depth" in content
 
-        # Test 404 for other endpoints
         try:
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/invalid"):
                 pass
         except urllib.error.HTTPError as e:
             assert e.code == 404
 
-        # Test top dashboard helpers
         fetched = fetch_health_data(url)
         assert fetched["sensor_id"] == "health-test-sensor"
         render_dashboard(fetched, url)

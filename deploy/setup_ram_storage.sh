@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Provision in-memory tmpfs logging buffer to eliminate MicroSD wear
-# Recommended for standalone Raspberry Pi 4 nodes without external USB3 SSDs
+# Keeps Suricata and Zeek logs on tmpfs so a Pi without an SSD does not wear out its SD card.
 
 RAM_MOUNT="/mnt/sensor_ram"
 RAM_SIZE="${1:-256M}"
@@ -16,7 +15,6 @@ fi
 echo "[*] Provisioning ${RAM_SIZE} in-memory tmpfs at ${RAM_MOUNT}..."
 mkdir -p "${RAM_MOUNT}" "${ARCHIVE_DIR}"
 
-# 1. Add fstab entry for persistence across reboots
 if ! grep -q "${RAM_MOUNT}" /etc/fstab; then
     echo "tmpfs ${RAM_MOUNT} tmpfs defaults,noatime,nosuid,nodev,noexec,mode=0755,size=${RAM_SIZE} 0 0" >> /etc/fstab
     echo "[+] Added tmpfs mount to /etc/fstab"
@@ -24,7 +22,6 @@ fi
 
 mount "${RAM_MOUNT}" 2>/dev/null || mount -a || true
 
-# 2. Structure directories inside RAM disk
 mkdir -p "${RAM_MOUNT}/suricata" "${RAM_MOUNT}/zeek"
 chmod 750 "${RAM_MOUNT}/suricata" "${RAM_MOUNT}/zeek"
 
@@ -32,7 +29,6 @@ if id ndrsensor >/dev/null 2>&1; then
     chown -R ndrsensor:adm "${RAM_MOUNT}/suricata" "${RAM_MOUNT}/zeek"
 fi
 
-# 3. Gracefully stop services to switch symlinks
 systemctl stop suricata 2>/dev/null || true
 systemctl stop zeek 2>/dev/null || true
 
@@ -49,7 +45,6 @@ for svc in suricata zeek; do
     echo "[+] Redirected /var/log/${svc} -> ${target_dir} (tmpfs RAM)"
 done
 
-# 4. Aggressive logrotate for RAM disk to prevent OOM
 cat << 'EOF' > /etc/logrotate.d/pi4-ndr-ram-storage
 /mnt/sensor_ram/suricata/*.json /mnt/sensor_ram/suricata/*.log {
     size 30M
@@ -73,4 +68,4 @@ cat << 'EOF' > /etc/logrotate.d/pi4-ndr-ram-storage
 EOF
 
 chmod 644 /etc/logrotate.d/pi4-ndr-ram-storage
-echo "[+] In-memory tmpfs logging buffer active on ${RAM_MOUNT} (MicroSD flash writes eliminated)."
+echo "[+] Sensor logs now live on tmpfs at ${RAM_MOUNT}."

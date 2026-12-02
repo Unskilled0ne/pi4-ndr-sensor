@@ -18,7 +18,6 @@ class AlertDeduplicator:
         now = time.time()
         key = self._make_key(signature, src_ip, dest_ip)
 
-        # Evict expired entries
         while self._seen:
             oldest_key, oldest_time = next(iter(self._seen.items()))
             if now - oldest_time > self.window_seconds:
@@ -27,7 +26,6 @@ class AlertDeduplicator:
             else:
                 break
 
-        # Enforce max size
         while len(self._seen) >= self.max_entries:
             evicted_key, _ = self._seen.popitem(last=False)
             self._suppressed_counts.pop(evicted_key, None)

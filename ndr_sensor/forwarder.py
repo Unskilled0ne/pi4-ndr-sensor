@@ -177,7 +177,6 @@ class LogForwarder:
     def _enqueue_event(self, event: NDREvent) -> None:
         max_q = self.config.forwarding.max_queue_size
         if len(self.batch_queue) >= max_q:
-            # Drop lowest severity event to protect memory
             for i, queued in enumerate(self.batch_queue):
                 if queued.severity == "low":
                     self.batch_queue.pop(i)
@@ -192,7 +191,6 @@ class LogForwarder:
     def poll_once(self) -> int:
         new_events_count = 0
 
-        # Periodic IOC blocklist reload
         if time.time() - self._last_ioc_check >= 300.0:
             self.ioc_blocklist.reload()
             self._last_ioc_check = time.time()
@@ -244,7 +242,6 @@ class LogForwarder:
         if len(self.batch_queue) >= self.config.forwarding.batch_size or (self.batch_queue and elapsed >= self.config.forwarding.flush_interval_seconds):
             self.flush()
 
-        # Periodic Prometheus metrics export
         if time.time() - self._last_metrics_write >= 60.0:
             self.metrics.write_prometheus()
             self._last_metrics_write = time.time()
