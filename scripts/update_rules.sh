@@ -3,8 +3,11 @@ set -euo pipefail
 
 # Automated Suricata Ruleset Updater with Zero-Downtime Hot-Reload
 INSTALL_PREFIX="${INSTALL_PREFIX:-/opt/pi4-ndr-sensor}"
-RULES_DEST="/etc/suricata/rules/pi4-trimmed.rules"
-TMP_RULES="/tmp/pi4-trimmed-candidate.rules"
+RULES_DEST="${RULES_DEST:-/etc/suricata/rules/pi4-trimmed.rules}"
+# Stage next to the destination so the final rename is atomic on one filesystem.
+mkdir -p "$(dirname "${RULES_DEST}")"
+TMP_RULES="$(mktemp "$(dirname "${RULES_DEST}")/.pi4-trimmed.XXXXXX")"
+trap 'rm -f "${TMP_RULES}"' EXIT
 PYTHON_BIN="${INSTALL_PREFIX}/venv/bin/python3"
 
 if [ ! -x "${PYTHON_BIN}" ]; then
@@ -36,9 +39,8 @@ if command -v suricata &>/dev/null && [ -f /etc/suricata/suricata.yaml ]; then
 fi
 
 # 3. Atomically replace current ruleset
-mkdir -p "$(dirname "${RULES_DEST}")"
 chmod 644 "${TMP_RULES}"
-mv "${TMP_RULES}" "${RULES_DEST}"
+mv -f "${TMP_RULES}" "${RULES_DEST}"
 echo "[+] Deployed new rules to ${RULES_DEST} ($(wc -l < "${RULES_DEST}") active rules)"
 
 # 4. Trigger hot-reload without packet capture interruption

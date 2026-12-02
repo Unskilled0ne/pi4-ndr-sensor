@@ -1,6 +1,9 @@
+import hashlib
 import tarfile
 
-from deploy.rules_pruner import is_safe_tar_member, prune_rules
+import pytest
+
+from deploy.rules_pruner import VerificationError, download_ruleset, is_safe_tar_member, prune_rules
 
 
 def test_is_safe_tar_member():
@@ -42,3 +45,38 @@ def test_rules_pruner_filtering(tmp_path):
     content = output_file.read_text(encoding="utf-8")
     assert "ET EXPLOIT Apache Path Traversal" in content
     assert "ET SCADA Modbus Read" not in content
+
+
+def _publish(tmp_path, body=b"rules archive", checksums=None):
+    archive = tmp_path / "emerging.rules.tar.gz"
+    archive.write_bytes(body)
+    for suffix, value in (checksums or {}).items():
+        (tmp_path / f"emerging.rules.tar.gz{suffix}").write_text(value)
+    return archive.as_uri()
+
+
+def test_download_verifies_published_md5(tmp_path):
+    src, work = tmp_path / "src", tmp_path / "work"
+    src.mkdir()
+    work.mkdir()
+    url = _publish(src, checksums={".md5": hashlib.md5(b"rules archive").hexdigest() + "  emerging.rules.tar.gz\n"})
+    assert download_ruleset(url, str(work)).endswith("emerging.rules.tar.gz")
+
+
+def test_download_rejects_checksum_mismatch(tmp_path):
+    src, work = tmp_path / "src", tmp_path / "work"
+    src.mkdir()
+    work.mkdir()
+    url = _publish(src, checksums={".md5": "0" * 32})
+    with pytest.raises(VerificationError, match="mismatch"):
+        download_ruleset(url, str(work))
+
+
+def test_download_fails_closed_without_checksum(tmp_path):
+    src, work = tmp_path / "src", tmp_path / "work"
+    src.mkdir()
+    work.mkdir()
+    url = _publish(src)
+    with pytest.raises(VerificationError, match="no .sha256 or .md5"):
+        download_ruleset(url, str(work))
+    assert download_ruleset(url, str(work), allow_unverified=True)
