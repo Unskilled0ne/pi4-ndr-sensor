@@ -1,3 +1,4 @@
+import pytest
 from unittest.mock import MagicMock, patch
 
 from ndr_sensor.config import AppConfig, AuthConfig, ForwardingConfig
@@ -188,6 +189,44 @@ def test_ioc_enrichment(tmp_path):
     forwarder._enrich_event(bad_event)
     assert bad_event.severity == "high"
     assert "[IOC-MATCH]" in (bad_event.signature or "")
+
+
+def _forwarder_with_iocs(tmp_path, entries):
+    ioc_file = tmp_path / "ioc.txt"
+    ioc_file.write_text("\n".join(entries) + "\n", encoding="utf-8")
+    config = AppConfig()
+    config.state.offset_file = str(tmp_path / "offset.json")
+    forwarder = LogForwarder(config)
+    forwarder.ioc_blocklist.path = str(ioc_file)
+    forwarder.ioc_blocklist.reload()
+    return forwarder
+
+
+@pytest.mark.parametrize("source,event_type,raw", [
+    ("zeek", "dns", {"query": "beacon.bad-c2.com", "qtype_name": "A"}),
+    ("zeek", "ssl", {"server_name": "bad-c2.com"}),
+    ("zeek", "http", {"host": "cdn.bad-c2.com"}),
+    ("suricata", "dns", {"dns": {"version": 2, "type": "query", "rrname": "x.bad-c2.com"}}),
+    ("suricata", "dns", {"dns": {"version": 3, "queries": [{"rrname": "BAD-C2.com."}]}}),
+    ("suricata", "tls", {"tls": {"sni": "bad-c2.com"}}),
+    ("suricata", "http", {"http": {"hostname": "bad-c2.com"}}),
+])
+def test_domain_iocs_are_matched(tmp_path, source, event_type, raw):
+    forwarder = _forwarder_with_iocs(tmp_path, ["bad-c2.com"])
+    event = NDREvent(source=source, event_type=event_type, src_ip="192.168.1.100",
+                     dest_ip="192.168.1.1", severity="low", raw=raw)
+    forwarder._enrich_event(event)
+    assert event.severity == "high"
+    assert "[IOC-MATCH]" in (event.signature or "")
+
+
+def test_domain_ioc_does_not_match_lookalikes(tmp_path):
+    forwarder = _forwarder_with_iocs(tmp_path, ["bad-c2.com"])
+    for name in ("notbad-c2.com", "bad-c2.com.example.org", "com"):
+        event = NDREvent(source="zeek", event_type="dns", src_ip="192.168.1.100",
+                         severity="low", raw={"query": name})
+        forwarder._enrich_event(event)
+        assert event.severity == "low", name
 
 
 def test_endpoint_url_env_override(monkeypatch):

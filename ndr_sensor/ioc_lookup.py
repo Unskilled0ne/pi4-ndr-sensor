@@ -1,5 +1,6 @@
 import logging
 import os
+from typing import Any, Iterable, Iterator
 
 logger = logging.getLogger("ndr_sensor.ioc_lookup")
 
@@ -40,3 +41,52 @@ class IOCBlocklist:
         if not value:
             return False
         return value.strip().lower() in self._entries
+
+    def check_domain(self, name: str | None) -> str | None:
+        """Return the blocklisted entry matching a hostname or any parent of it,
+        so a listed evil.example also catches a1b2.c2.evil.example."""
+        if not name:
+            return None
+        labels = name.strip().strip(".").lower().split(".")
+        for i in range(len(labels) - 1):
+            candidate = ".".join(labels[i:])
+            if candidate in self._entries:
+                return candidate
+        return None
+
+    def first_domain_match(self, names: Iterable[str]) -> str | None:
+        for name in names:
+            hit = self.check_domain(name)
+            if hit:
+                return hit
+        return None
+
+
+def domains_in_record(raw: dict[str, Any]) -> Iterator[str]:
+    """Hostnames in a raw Zeek or Suricata record: DNS queries and answers,
+    TLS SNI and HTTP Host."""
+    def strings(value: Any) -> Iterator[str]:
+        if isinstance(value, str):
+            yield value
+        elif isinstance(value, list):
+            for v in value:
+                if isinstance(v, str):
+                    yield v
+
+    # Zeek dns.log, ssl.log, http.log
+    for key in ("query", "server_name", "host"):
+        yield from strings(raw.get(key))
+    # Suricata eve.json
+    dns = raw.get("dns")
+    if isinstance(dns, dict):
+        yield from strings(dns.get("rrname"))
+        for q in dns.get("queries") or []:
+            if isinstance(q, dict):
+                yield from strings(q.get("rrname"))
+        for a in dns.get("answers") or []:
+            if isinstance(a, dict):
+                yield from strings(a.get("rrname"))
+    for section, key in (("tls", "sni"), ("http", "hostname")):
+        block = raw.get(section)
+        if isinstance(block, dict):
+            yield from strings(block.get(key))

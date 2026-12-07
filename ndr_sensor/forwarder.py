@@ -9,7 +9,7 @@ from urllib3.util.retry import Retry
 
 from ndr_sensor.config import AppConfig
 from ndr_sensor.dedup import AlertDeduplicator
-from ndr_sensor.ioc_lookup import IOCBlocklist
+from ndr_sensor.ioc_lookup import IOCBlocklist, domains_in_record
 from ndr_sensor.models import NDREvent
 from ndr_sensor.normalizer import normalize_suricata, normalize_zeek
 from ndr_sensor.tailer import FileTailer, StateTracker
@@ -105,13 +105,18 @@ class LogForwarder:
         self._init_tailers()
 
     def _enrich_event(self, event: NDREvent) -> None:
-        if self.ioc_blocklist.check(event.src_ip) or self.ioc_blocklist.check(event.dest_ip):
-            if event.severity not in ("high", "critical"):
-                event.severity = "high"
-            if not event.signature:
-                event.signature = f"[IOC-MATCH] Known malicious indicator: {event.src_ip or event.dest_ip}"
-            elif "[IOC-MATCH]" not in event.signature:
-                event.signature = f"[IOC-MATCH] {event.signature}"
+        indicator = next(
+            (ip for ip in (event.src_ip, event.dest_ip) if self.ioc_blocklist.check(ip)),
+            None,
+        ) or self.ioc_blocklist.first_domain_match(domains_in_record(event.raw))
+        if not indicator:
+            return
+        if event.severity not in ("high", "critical"):
+            event.severity = "high"
+        if not event.signature:
+            event.signature = f"[IOC-MATCH] Known malicious indicator: {indicator}"
+        elif "[IOC-MATCH]" not in event.signature:
+            event.signature = f"[IOC-MATCH] {event.signature}"
 
     def _create_http_session(self) -> requests.Session:
         session = requests.Session()
