@@ -1,5 +1,6 @@
-import pytest
 from unittest.mock import MagicMock, patch
+
+import pytest
 
 from ndr_sensor.config import AppConfig, AuthConfig, ForwardingConfig
 from ndr_sensor.forwarder import LogForwarder
