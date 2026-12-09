@@ -1,3 +1,5 @@
+> **Moved.** This project now lives in [`defense-stack/pi4-ndr-sensor`](https://github.com/Unskilled0ne/defense-stack/tree/main/pi4-ndr-sensor) with its full history. This repository is archived.
+
 # pi4-ndr-sensor
 
 Passive network detection on a Raspberry Pi 4 (4 GB). Suricata and Zeek watch
